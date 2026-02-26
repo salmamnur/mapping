@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    #map { height: 100vh; padding-top: 100px; }
+
+    /* ── SPLASH ── */
+    #splash {
+      position: fixed; inset: 0;
+      z-index: 1000;
+      background: #ffffff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      transition: opacity 0.7s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+
+    .splash-inner {
+      text-align: center;
+      padding: 40px 32px;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .splash-eyebrow {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: #aaa; margin-bottom: 32px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .splash-eyebrow::before, .splash-eyebrow::after {
+      content: ''; width: 28px; height: 1px; background: #e0e0e0;
+    }
+
+    .splash-flag {
+      font-size: 24px; margin-bottom: 20px;
+      display: flex; gap: 6px;
+    }
+
+    .splash-title {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: clamp(48px, 10vw, 80px);
+      font-weight: 900; color: #111;
+      line-height: 0.9; letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+    .splash-title span { color: #005BBB; }
+
+    .splash-tag {
+      display: inline-block;
+      background: #f0f4ff; color: #005BBB;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      padding: 4px 12px; border-radius: 99px;
+      margin: 18px 0 14px;
+    }
+
+    .splash-subtitle {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px; color: #888;
+      line-height: 1.7; margin-bottom: 36px;
+      max-width: 340px;
+    }
+
+    .splash-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #005BBB; color: white; border: none;
+      padding: 13px 30px; border-radius: 99px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.05em;
+      cursor: pointer; transition: background 0.2s, transform 0.15s;
+      box-shadow: 0 4px 16px rgba(0,91,187,0.25);
+    }
+    .splash-cta:hover { background: #0047a0; transform: translateY(-1px); }
+
+    .splash-stats {
+      display: flex; gap: 0;
+      margin-top: 40px;
+      border: 1px solid #f0f0f0;
+      border-radius: 12px; overflow: hidden;
+    }
+    .splash-stat {
+      text-align: center; padding: 14px 24px;
+      border-right: 1px solid #f0f0f0;
+    }
+    .splash-stat:last-child { border-right: none; }
+    .splash-stat-num {
+      font-size: 20px; font-weight: 800;
+      color: #005BBB; line-height: 1;
+    }
+    .splash-stat-label {
+      font-size: 9px; color: #bbb;
+      letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px;
+    }
+
+    .splash-credit {
+      position: absolute; bottom: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 11px; color: #ccc; letter-spacing: 0.04em;
+    }
+    .splash-credit strong { color: #999; font-weight: 600; }
+
+    /* ── TOP BAR ── */
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 52px; background: rgba(10,22,40,0.95);
+      backdrop-filter: blur(10px); z-index: 300;
+      display: flex; align-items: center;
+      padding: 0 16px; gap: 12px;
+      border-bottom: 1px solid rgba(0,91,187,0.3);
+      transform: translateY(-100%);
+      transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+    }
+    #topbar.show { transform: translateY(0); }
+
+    .topbar-logo {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16px; font-weight: 800; color: white;
+      letter-spacing: -0.01em; flex-shrink: 0;
+    }
+    .topbar-logo span { color: #4a9eff; }
+    .topbar-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.15); flex-shrink: 0; }
+    .topbar-sub {
+      font-size: 11px; color: rgba(255,255,255,0.4);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      white-space: nowrap;
+    }
+    .topbar-credit {
+      margin-left: auto; font-size: 11px;
+      color: rgba(255,255,255,0.35);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      white-space: nowrap;
+    }
+    .topbar-credit strong { color: rgba(255,255,255,0.65); font-weight: 600; }
+
+    /* ── FILTER BAR ── */
+    #filterBar {
+      position: fixed; top: 52px; left: 0; right: 0;
+      z-index: 200; background: white;
+      border-bottom: 1px solid #f0f0f0;
+      padding: 10px 16px;
+      display: flex; gap: 8px; align-items: center;
+      overflow-x: auto; white-space: nowrap;
+      transform: translateY(-200%);
+      transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+      -ms-overflow-style: none; scrollbar-width: none;
+    }
+    #filterBar::-webkit-scrollbar { display: none; }
+    #filterBar.show { transform: translateY(0); }
+
+    .filter-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 14px; border-radius: 99px;
+      border: 1.5px solid #e8e8e8; background: white;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 12px; font-weight: 600; color: #444;
+      cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+    }
+    .filter-btn:hover { border-color: #005BBB; color: #005BBB; background: #f0f4ff; }
+    .filter-btn.active { background: #005BBB; border-color: #005BBB; color: white; }
+    .filter-divider { width: 1px; height: 20px; background: #f0f0f0; flex-shrink: 0; }
+
+    /* ── PANEL ── */
+    #panel {
+      position: fixed; top: 100px; left: 0;
+      width: 360px; height: calc(100% - 100px);
+      background: #ffffff; z-index: 100;
+      overflow-y: auto;
+      transform: translateX(-100%);
+      transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      border-right: 1px solid #f0f0f0;
+    }
+    #panel.open { transform: translateX(0); }
+    #panel::-webkit-scrollbar { width: 3px; }
+    #panel::-webkit-scrollbar-thumb { background: #e0e0e0; border-radius: 2px; }
+
+    .panel-photo { width: 100%; height: 200px; object-fit: cover; display: block; }
+    .panel-photo-placeholder {
+      width: 100%; height: 200px; background: #f5f5f5;
+      display: flex; align-items: center; justify-content: center; font-size: 64px;
+    }
+    .panel-close {
+      position: absolute; top: 14px; right: 14px;
+      background: white; border: none; border-radius: 50%;
+      width: 32px; height: 32px; font-size: 15px; cursor: pointer;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.15);
+      display: flex; align-items: center; justify-content: center; color: #333;
+    }
+    .panel-content { padding: 20px; }
+    .panel-tag {
+      display: inline-block; background: #f0f4ff; color: #005BBB;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 3px 9px;
+      border-radius: 99px; margin-bottom: 10px;
+    }
+    .panel-name { font-size: 22px; font-weight: 700; color: #111; line-height: 1.2; margin-bottom: 8px; }
+    .panel-rating-row { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .panel-stars { color: #F5A623; font-size: 13px; letter-spacing: 1px; }
+    .panel-rating-num { font-size: 13px; font-weight: 700; color: #111; }
+    .panel-reviews { font-size: 12px; color: #999; }
+    .panel-open-status { margin-left: auto; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+    .status-open   { background: #e8f8f0; color: #1a9e5c; }
+    .status-closed { background: #fef0f0; color: #e53e3e; }
+    .panel-divider { height: 1px; background: #f2f2f2; margin: 16px 0; }
+    .panel-info-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #555; line-height: 1.5; margin-bottom: 10px; }
+    .panel-info-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .panel-bus { background: #f7f9ff; border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; margin-bottom: 4px; }
+    .panel-bus-icon { font-size: 18px; flex-shrink: 0; }
+    .panel-bus-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #005BBB; margin-bottom: 3px; }
+    .panel-bus-text { font-size: 12px; color: #555; line-height: 1.5; }
+    .panel-section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #bbb; margin-bottom: 10px; }
+
+    .panel-dir-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+    .dir-btn { display: flex; flex-direction: column; align-items: center; padding: 13px 8px; border-radius: 12px; border: 1.5px solid #efefef; background: #fafafa; cursor: pointer; font-family: inherit; gap: 3px; transition: all 0.15s; }
+    .dir-btn:hover { border-color: #005BBB; background: #f0f4ff; }
+    .dir-btn.active-route { background: #005BBB; border-color: #005BBB; }
+    .dir-btn.active-route .btn-label, .dir-btn.active-route .btn-time, .dir-btn.active-route .btn-unit { color: white; }
+    .dir-btn.dir-transit.active-route { background: #1a9e5c; border-color: #1a9e5c; }
+    .dir-btn.dir-bike.active-route    { background: #92610a; border-color: #92610a; }
+    .dir-btn.dir-walk.active-route    { background: #1e3a5f; border-color: #1e3a5f; }
+    .btn-emoji { font-size: 20px; }
+    .btn-label { font-size: 11px; font-weight: 700; color: #333; text-transform: uppercase; letter-spacing: 0.04em; }
+    .btn-time  { font-size: 17px; font-weight: 800; color: #111; line-height: 1; }
+    .btn-unit  { font-size: 10px; color: #999; }
+
+    .steps-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .steps-summary { font-size: 13px; font-weight: 700; color: #111; margin-top: 2px; }
+    .gmaps-link { display: inline-flex; align-items: center; background: #005BBB; color: white; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 99px; text-decoration: none; white-space: nowrap; flex-shrink: 0; transition: background 0.15s; }
+    .gmaps-link:hover { background: #0047a0; }
+    .steps-list { display: flex; flex-direction: column; }
+    .step-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; align-items: flex-start; }
+    .step-row:last-child { border-bottom: none; }
+    .step-icon { width: 28px; height: 28px; background: #f5f7ff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+    .step-info { flex: 1; }
+    .step-instruction { font-size: 13px; color: #222; line-height: 1.4; margin-bottom: 3px; }
+    .step-meta { font-size: 11px; color: #aaa; }
+
+    .review-card { padding: 12px 0; border-bottom: 1px solid #f2f2f2; }
+    .review-card:last-child { border-bottom: none; }
+    .review-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .review-author { font-size: 13px; font-weight: 600; color: #111; }
+    .review-stars  { color: #F5A623; font-size: 11px; }
+    .review-text   { font-size: 12px; color: #777; line-height: 1.6; font-style: italic; }
+    .panel-loading { color: #ccc; font-size: 13px; text-align: center; padding: 30px 0; }
+
+    /* ── TRAVEL TIME BANNER ── */
+    #routeBanner {
+      position: fixed; bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      z-index: 200; background: white; color: #111;
+      border-radius: 99px; padding: 10px 22px;
+      display: flex; align-items: center; gap: 10px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px; font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      border: 1px solid #f0f0f0;
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+      pointer-events: none; white-space: nowrap;
+    }
+    #routeBanner.show { transform: translateX(-50%) translateY(0); }
+    .banner-time { font-size: 20px; font-weight: 800; color: #005BBB; }
+    .banner-sep  { color: #ddd; }
+    .banner-dest { color: #999; font-size: 12px; }
+
+  </style>
+</head>
+<body>
+
+  <!-- ── SPLASH ── -->
+  <div id="splash">
+    <div class="splash-inner">
+
+      <div class="splash-eyebrow">University at Buffalo · Western New York</div>
+
+      <div class="splash-flag">🇵🇷 🇩🇴 🇲🇽</div>
+
+      <div class="splash-title">SABOR<br><span>BUFFALO</span></div>
+
+      <div class="splash-tag">A UB Student Wayfinding Map</div>
+
+      <div class="splash-subtitle">
+        Discover Latin &amp; Hispanic food culture across Western New York — with directions, transit info, and real reviews.
+      </div>
+
+      <button class="splash-cta" onclick="startExperience()">
+        Explore the Map →
+      </button>
+
+      <div class="splash-stats">
+        <div class="splash-stat">
+          <div class="splash-stat-num">16</div>
+          <div class="splash-stat-label">Restaurants</div>
+        </div>
+        <div class="splash-stat">
+          <div class="splash-stat-num">4</div>
+          <div class="splash-stat-label">Ways to get there</div>
+        </div>
+        <div class="splash-stat">
+          <div class="splash-stat-num">5</div>
+          <div class="splash-stat-label">Neighborhoods</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="splash-credit">Designed &amp; built by <strong>Salma Nurse</strong></div>
+  </div>
+
+  <!-- ── TOP BAR ── -->
+  <div id="topbar">
+    <div class="topbar-logo">SABOR <span>BUFFALO</span></div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-sub">A UB Student Wayfinding Map</div>
+    <div class="topbar-credit">By <strong>Salma Nurse</strong></div>
+  </div>
+
+  <!-- ── FILTER BAR ── -->
+  <div id="filterBar">
+    <button class="filter-btn active" onclick="filterMarkers('all', this)">🗺 All</button>
+    <div class="filter-divider"></div>
+    <button class="filter-btn" onclick="filterMarkers('Mexican', this)">🌮 Mexican</button>
+    <button class="filter-btn" onclick="filterMarkers('Puerto Rican', this)">🇵🇷 Puerto Rican</button>
+    <button class="filter-btn" onclick="filterMarkers('Dominican', this)">🍽 Dominican</button>
+    <button class="filter-btn" onclick="filterMarkers('Bakery', this)">🥐 Bakery</button>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="panel">
+    <div id="panelContent"></div>
+  </div>
+
+  <div id="routeBanner">
+    <span id="bannerIcon">🚗</span>
+    <span class="banner-time" id="bannerTime">--</span>
+    <span class="banner-sep">|</span>
+    <span class="banner-dest" id="bannerDest">--</span>
+  </div>
+
+  <script>
+
+    let placesService, directionsService, directionsRenderer;
+    let activeRouteBtn    = null;
+    let currentRestaurant = null;
+    let map;
+    let allMarkers        = [];
+
+    function startExperience() {
+      const splash = document.getElementById('splash');
+      splash.classList.add('hide');
+      setTimeout(function() {
+        splash.style.display = 'none';
+        document.getElementById('topbar').classList.add('show');
+        document.getElementById('filterBar').classList.add('show');
+      }, 700);
+    }
+
+    function filterMarkers(type, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      closePanel();
+      allMarkers.forEach(function(item) {
+        const cuisine = item.restaurant.cuisine.toLowerCase();
+        item.marker.setVisible(type === 'all' || cuisine.includes(type.toLowerCase()));
+      });
+    }
+
+    const ROUTE_COLORS = { DRIVING:'#005BBB', TRANSIT:'#1a9e5c', BICYCLING:'#92610a', WALKING:'#1e3a5f' };
+    const MODE_ICONS   = { DRIVING:'🚗', TRANSIT:'🚌', BICYCLING:'🚲', WALKING:'🚶' };
+
+    function drawRoute(mode, btn) {
+      if (activeRouteBtn === btn) { clearRoute(); return; }
+      if (activeRouteBtn) activeRouteBtn.classList.remove('active-route');
+      activeRouteBtn = btn;
+      btn.classList.add('active-route');
+
+      directionsRenderer.setOptions({
+        polylineOptions: { strokeColor: ROUTE_COLORS[mode], strokeWeight:5, strokeOpacity:0.85 }
+      });
+
+      directionsService.route({
+        origin:      { lat: 43.0003, lng: -78.7878 },
+        destination: { lat: currentRestaurant.lat, lng: currentRestaurant.lng },
+        travelMode:  google.maps.TravelMode[mode],
+      }, function(result, status) {
+        if (status === 'OK') {
+          directionsRenderer.setDirections(result);
+          const leg = result.routes[0].legs[0];
+          btn.querySelector('.btn-time').textContent = leg.duration.text;
+          btn.querySelector('.btn-unit').textContent = leg.distance.text;
+
+          document.getElementById('bannerIcon').textContent = MODE_ICONS[mode];
+          document.getElementById('bannerTime').textContent = leg.duration.text;
+          document.getElementById('bannerDest').textContent = '→ ' + currentRestaurant.name;
+          document.getElementById('routeBanner').style.borderColor = ROUTE_COLORS[mode];
+          document.getElementById('routeBanner').classList.add('show');
+
+          const origin   = encodeURIComponent('University at Buffalo North Campus, Amherst NY');
+          const dest     = encodeURIComponent(currentRestaurant.address);
+          const modeMap  = { DRIVING:'driving', TRANSIT:'transit', BICYCLING:'bicycling', WALKING:'walking' };
+          const gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=${modeMap[mode]}`;
+
+          const steps = leg.steps.map(function(step) {
+            const instruction = step.instructions.replace(/<[^>]*>/g, '');
+            let icon = '→';
+            const instr = instruction.toLowerCase();
+            if      (instr.includes('turn left'))    icon = '↰';
+            else if (instr.includes('turn right'))   icon = '↱';
+            else if (instr.includes('slight left'))  icon = '↖';
+            else if (instr.includes('slight right')) icon = '↗';
+            else if (instr.includes('u-turn'))       icon = '↩';
+            else if (instr.includes('head') || instr.includes('continue')) icon = '↑';
+            else if (instr.includes('destination'))  icon = '📍';
+            else if (mode === 'TRANSIT')             icon = '🚌';
+            else if (mode === 'WALKING')             icon = '🚶';
+            else if (mode === 'BICYCLING')           icon = '🚲';
+            return `
+              <div class="step-row">
+                <div class="step-icon">${icon}</div>
+                <div class="step-info">
+                  <div class="step-instruction">${instruction}</div>
+                  <div class="step-meta">${step.distance.text} · ${step.duration.text}</div>
+                </div>
+              </div>`;
+          }).join('');
+
+          document.getElementById('stepsSection').innerHTML = `
+            <div class="panel-divider"></div>
+            <div class="steps-header">
+              <div>
+                <div class="panel-section-label">Step by step</div>
+                <div class="steps-summary">${leg.duration.text} · ${leg.distance.text}</div>
+              </div>
+              <a class="gmaps-link" href="${gmapsUrl}" target="_blank">Open in Google Maps ↗</a>
+            </div>
+            <div class="steps-list">${steps}</div>`;
+
+          document.getElementById('panel').scrollTop =
+            document.getElementById('stepsSection').offsetTop - 20;
+        } else {
+          btn.querySelector('.btn-time').textContent = 'N/A';
+          btn.querySelector('.btn-unit').textContent = 'unavailable';
+        }
+      });
+    }
+
+    function clearRoute() {
+      directionsRenderer.setDirections({ routes: [] });
+      if (activeRouteBtn) activeRouteBtn.classList.remove('active-route');
+      activeRouteBtn = null;
+      document.getElementById('routeBanner').classList.remove('show');
+      const s = document.getElementById('stepsSection');
+      if (s) s.innerHTML = '';
+    }
+
+    function openPanel(restaurant) {
+      currentRestaurant = restaurant;
+      clearRoute();
+      document.getElementById('panelContent').innerHTML = `
+        <div style="position:relative;">
+          <div class="panel-photo-placeholder">${restaurant.emoji}</div>
+          <button class="panel-close" onclick="closePanel()">✕</button>
+        </div>
+        <div class="panel-content"><div class="panel-loading">Loading details…</div></div>`;
+      document.getElementById('panel').classList.add('open');
+
+      placesService.findPlaceFromQuery({
+        query: restaurant.name + ' ' + restaurant.address,
+        fields: ['name','rating','user_ratings_total','formatted_address','opening_hours','photos','reviews'],
+      }, function(results, status) {
+        renderPanel(restaurant, status === google.maps.places.PlacesServiceStatus.OK ? results[0] : null);
+      });
+    }
+
+    function renderPanel(restaurant, place) {
+      const photoHtml = (place?.photos?.length)
+        ? `<img class="panel-photo" src="${place.photos[0].getUrl({maxWidth:360,maxHeight:200})}" alt="${restaurant.name}"/>`
+        : `<div class="panel-photo-placeholder">${restaurant.emoji}</div>`;
+
+      let ratingHtml = '';
+      if (place?.rating) {
+        const stars = '★'.repeat(Math.floor(place.rating)) + '☆'.repeat(5 - Math.floor(place.rating));
+        const open  = place.opening_hours;
+        ratingHtml = `
+          <div class="panel-rating-row">
+            <span class="panel-stars">${stars}</span>
+            <span class="panel-rating-num">${place.rating}</span>
+            <span class="panel-reviews">(${place.user_ratings_total?.toLocaleString() || '?'})</span>
+            ${open ? `<span class="panel-open-status ${open.isOpen()?'status-open':'status-closed'}">${open.isOpen()?'Open Now':'Closed'}</span>` : ''}
+          </div>`;
+      }
+
+      let reviewsHtml = '';
+      if (place?.reviews?.length) {
+        reviewsHtml = `
+          <div class="panel-divider"></div>
+          <div class="panel-section-label">Reviews</div>
+          ${place.reviews.slice(0,2).map(r => `
+            <div class="review-card">
+              <div class="review-header">
+                <span class="review-author">${r.author_name}</span>
+                <span class="review-stars">${'★'.repeat(r.rating)}</span>
+              </div>
+              <div class="review-text">"${r.text.slice(0,140)}${r.text.length>140?'…':''}"</div>
+            </div>`).join('')}`;
+      }
+
+      document.getElementById('panelContent').innerHTML = `
+        <div style="position:relative;">
+          ${photoHtml}
+          <button class="panel-close" onclick="closePanel()">✕</button>
+        </div>
+        <div class="panel-content">
+          <span class="panel-tag">${restaurant.cuisine}</span>
+          <div class="panel-name">${restaurant.name}</div>
+          ${ratingHtml}
+          <div class="panel-divider"></div>
+          <div class="panel-info-row">
+            <span class="panel-info-icon">📍</span>
+            <span>${place?.formatted_address || restaurant.address}</span>
+          </div>
+          <div class="panel-bus">
+            <span class="panel-bus-icon">🚌</span>
+            <div>
+              <div class="panel-bus-label">NFTA Transit</div>
+              <div class="panel-bus-text">${restaurant.bus}</div>
+            </div>
+          </div>
+          <div class="panel-divider"></div>
+          <div class="panel-section-label">Get directions from UB North</div>
+          <div class="panel-dir-buttons">
+            <button class="dir-btn dir-drive" onclick="drawRoute('DRIVING',this)">
+              <span class="btn-emoji">🚗</span><span class="btn-label">Drive</span>
+              <span class="btn-time">--</span><span class="btn-unit">tap to load</span>
+            </button>
+            <button class="dir-btn dir-transit" onclick="drawRoute('TRANSIT',this)">
+              <span class="btn-emoji">🚌</span><span class="btn-label">Transit</span>
+              <span class="btn-time">--</span><span class="btn-unit">tap to load</span>
+            </button>
+            <button class="dir-btn dir-bike" onclick="drawRoute('BICYCLING',this)">
+              <span class="btn-emoji">🚲</span><span class="btn-label">Bike</span>
+              <span class="btn-time">--</span><span class="btn-unit">tap to load</span>
+            </button>
+            <button class="dir-btn dir-walk" onclick="drawRoute('WALKING',this)">
+              <span class="btn-emoji">🚶</span><span class="btn-label">Walk</span>
+              <span class="btn-time">--</span><span class="btn-unit">tap to load</span>
+            </button>
+          </div>
+          ${reviewsHtml}
+          <div id="stepsSection"></div>
+        </div>`;
+    }
+
+    function closePanel() {
+      document.getElementById('panel').classList.remove('open');
+      clearRoute();
+      currentRestaurant = null;
+    }
+
+    const mapStyle = [
+      { featureType:"administrative.country",  elementType:"labels.text",      stylers:[{lightness:"29"}] },
+      { featureType:"administrative.province",  elementType:"labels.text.fill", stylers:[{lightness:"-12"},{color:"#796340"}] },
+      { featureType:"administrative.locality",  elementType:"labels.text.fill", stylers:[{lightness:"15"},{saturation:"15"}] },
+      { featureType:"landscape.man_made",        elementType:"geometry",         stylers:[{visibility:"on"},{color:"#fbf5ed"}] },
+      { featureType:"landscape.natural",         elementType:"geometry",         stylers:[{visibility:"on"},{color:"#fbf5ed"}] },
+      { featureType:"poi",                       elementType:"labels",           stylers:[{visibility:"off"}] },
+      { featureType:"poi.park",                  elementType:"geometry",         stylers:[{color:"#b0e9ac"},{visibility:"on"}] },
+      { featureType:"poi.park",                  elementType:"labels",           stylers:[{visibility:"on"}] },
+      { featureType:"road.highway",              elementType:"geometry.fill",    stylers:[{color:"#ffe523"},{visibility:"on"}] },
+      { featureType:"road.arterial",             elementType:"geometry.fill",    stylers:[{visibility:"on"},{color:"#fbe38b"}] },
+      { featureType:"road.local",                elementType:"geometry.fill",    stylers:[{color:"#ffffff"},{visibility:"on"}] },
+      { featureType:"water",                     elementType:"geometry",         stylers:[{saturation:"46"},{color:"#a4e1ff"}] },
+    ];
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 42.97, lng: -78.82 },
+        zoom: 11, styles: mapStyle,
+        disableDefaultUI: true, zoomControl: true, streetViewControl: true,
+      });
+
+      placesService      = new google.maps.places.PlacesService(map);
+      directionsService  = new google.maps.DirectionsService();
+      directionsRenderer = new google.maps.DirectionsRenderer({
+        suppressMarkers: true,
+        polylineOptions: { strokeColor:'#005BBB', strokeWeight:5, strokeOpacity:0.85 }
+      });
+      directionsRenderer.setMap(map);
+
+      const restaurants = [
+        { name:"Latino Brothers",      lat:43.0065, lng:-78.7997, emoji:"🍛", cuisine:"Puerto Rican Fusion",    address:"775 Niagara Falls Blvd, Amherst NY",  bus:"Route 34 from University Station" },
+        { name:"La Divina Tacos",       lat:42.9785, lng:-78.8512, emoji:"🌮", cuisine:"Mexican",                address:"2896 Delaware Ave, Buffalo NY",        bus:"Route 25 from University Station" },
+        { name:"Cielito Lindo",         lat:42.9877, lng:-78.7235, emoji:"🌯", cuisine:"Mexican",                address:"4125 Transit Rd, Williamsville NY",    bus:"Route 49 from University Station" },
+        { name:"El Punto Boricua",      lat:42.9657, lng:-78.8698, emoji:"🇵🇷", cuisine:"Puerto Rican",          address:"2285 Elmwood Ave, Kenmore NY",         bus:"Route 25 from University Station" },
+        { name:"La Kueva",              lat:42.9487, lng:-78.8721, emoji:"🥟", cuisine:"Puerto Rican",           address:"1260 Hertel Ave, Buffalo NY",          bus:"Route 23 from University Station" },
+        { name:"Casa de Sabores",       lat:42.9011, lng:-78.8347, emoji:"🍽", cuisine:"Dominican",              address:"1085 Genesee St, Buffalo NY",          bus:"Route 24 from University Station" },
+        { name:"Taqueria Los Mayas",    lat:42.8947, lng:-78.7748, emoji:"🌮", cuisine:"Mexican",                address:"3525 Genesee St, Cheektowaga NY",      bus:"Route 24 from University Station" },
+        { name:"La Flor Bakery",        lat:42.9082, lng:-78.8818, emoji:"🥐", cuisine:"Puerto Rican Bakery",    address:"544 Niagara St, Buffalo NY",           bus:"Route 5 from University Station"  },
+        { name:"Niagara Cafe",          lat:42.9078, lng:-78.8815, emoji:"🍗", cuisine:"Puerto Rican",           address:"525 Niagara St, Buffalo NY",           bus:"Route 5 from University Station"  },
+        { name:"Restaurante Mi Isla",   lat:42.9213, lng:-78.8852, emoji:"🌴", cuisine:"Puerto Rican",           address:"995 Niagara St, Buffalo NY",           bus:"Route 5 from University Station"  },
+        { name:"El Viejo San Juan",     lat:42.9451, lng:-78.8895, emoji:"🍲", cuisine:"Puerto Rican",           address:"778 Tonawanda St, Buffalo NY",         bus:"Route 5 from University Station"  },
+        { name:"El Ranchito",           lat:42.9982, lng:-78.6238, emoji:"🌵", cuisine:"Mexican",                address:"9780 Main St, Clarence NY",            bus:"Route 48 from University Station" },
+        { name:"Kiosko Latino",         lat:42.9143, lng:-78.8881, emoji:"🏪", cuisine:"Mexican / Puerto Rican", address:"345 West Ferry St, Buffalo NY",        bus:"Route 5 from University Station"  },
+        { name:"El Encanto",            lat:42.9438, lng:-78.8893, emoji:"✨", cuisine:"Puerto Rican",           address:"2179 Niagara St, Buffalo NY",          bus:"Route 5 from University Station"  },
+        { name:"La Vista Bella",        lat:43.1750, lng:-78.6950, emoji:"🌺", cuisine:"Puerto Rican",           address:"Lockport NY",                          bus:"Best reached by car"              },
+        { name:"5 Loaves Mini Market",  lat:43.1701, lng:-78.6906, emoji:"🛒", cuisine:"Puerto Rican Bakery",    address:"Lockport NY",                          bus:"Best reached by car"              },
+      ];
+
+      restaurants.forEach(function(restaurant) {
+        const marker = new google.maps.Marker({
+          position: { lat: restaurant.lat, lng: restaurant.lng },
+          map: map, title: restaurant.name,
+          icon: {
+            url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+                <circle cx="20" cy="20" r="17" fill="white" stroke="#005BBB" stroke-width="2.5"/>
+                <text x="20" y="26" text-anchor="middle" font-size="16">${restaurant.emoji}</text>
+              </svg>`),
+            scaledSize: new google.maps.Size(40, 40),
+            anchor:     new google.maps.Point(20, 20),
+          }
+        });
+        marker.addListener('click', function() { openPanel(restaurant); });
+        allMarkers.push({ marker, restaurant });
+      });
+
+      new google.maps.Marker({
+        position: { lat: 43.0003, lng: -78.7878 }, map: map, title: 'UB North Campus',
+        icon: {
+          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="130" height="30">
+              <rect width="130" height="30" rx="6" fill="#005BBB"/>
+              <text x="65" y="20" text-anchor="middle" font-size="12"
+                font-family="Segoe UI" font-weight="700" fill="white">🎓 UB North Campus</text>
+            </svg>`),
+          scaledSize: new google.maps.Size(130, 30),
+          anchor:     new google.maps.Point(65, 15),
+        }
+      });
+
+      new google.maps.Polygon({
+        paths: [
+          { lat:43.00477031071882, lng:-78.79583478749105 },
+          { lat:43.01084551366053, lng:-78.78665707859732 },
+          { lat:43.01086021857882, lng:-78.78252991469384 },
+          { lat:43.00557567813879, lng:-78.7748373618063  },
+          { lat:42.99785556398801, lng:-78.77653830646909 },
+          { lat:42.99720313749187, lng:-78.78241972661485 },
+          { lat:42.99585936863297, lng:-78.79418334745633 },
+        ],
+        map:map, strokeColor:'#005BBB', strokeOpacity:0.9,
+        strokeWeight:2, fillColor:'#005BBB', fillOpacity:0.08,
+      });
+
+      map.addListener('click', function() { closePanel(); });
+    }
+
+  </script>
+
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAOWwYPgjAOL_yUbADrRdKTQUrgCc5Pxg4&libraries=places&callback=initMap" defer></script>
+
+</body>
+</html>
